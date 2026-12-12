@@ -2,6 +2,7 @@ package com.aqss.nativefeedback
 
 /** Owned-fixture action, not a TV command, transport or playback authority. */
 enum class OwnedSkipAction { SKIP_INTRO, SKIP_RECAP }
+enum class VoiceCommand { SKIP_INTRO, SKIP_RECAP, VOLUME_UP, VOLUME_DOWN, POWER_ON, POWER_OFF, SELECT }
 enum class OwnedSkipDecision { UNAVAILABLE, REQUESTED, CALL_FAILED }
 
 data class OwnedSkipSnapshot(
@@ -33,15 +34,25 @@ class OwnedSkipProposal internal constructor(
 /** Must be used on the Android main thread, as the native SpeechRecognizer is. */
 class OwnedVoiceSkipGate {
     companion object {
-        const val GRAMMAR_VERSION = "voice-skip-v1"
-        private val phrase = Regex("^audio\\s+bodyguard\\s*,?\\s*skip\\s+(intro|recap)[.!?]?$", RegexOption.IGNORE_CASE)
-        fun parse(text: String?, final: Boolean): OwnedSkipAction? {
+        const val GRAMMAR_VERSION = "voice-command-v2"
+        fun parseVoiceCommand(text: String?, final: Boolean): VoiceCommand? {
             if (!final || text == null || text.length !in 1..96 || !text.all { it.code in 32..126 }) return null
-            return when (phrase.matchEntire(text.trim())?.groupValues?.get(1)?.lowercase()) {
-                "intro" -> OwnedSkipAction.SKIP_INTRO
-                "recap" -> OwnedSkipAction.SKIP_RECAP
+            val phrase = text.trim().lowercase().removeSuffix(".").removeSuffix("!").removeSuffix("?").trim()
+            return when (phrase) {
+                "skip intro" -> VoiceCommand.SKIP_INTRO
+                "skip recap" -> VoiceCommand.SKIP_RECAP
+                "volume up" -> VoiceCommand.VOLUME_UP
+                "volume down" -> VoiceCommand.VOLUME_DOWN
+                "power on" -> VoiceCommand.POWER_ON
+                "power off" -> VoiceCommand.POWER_OFF
+                "ok", "select" -> VoiceCommand.SELECT
                 else -> null
             }
+        }
+        fun parse(text: String?, final: Boolean): OwnedSkipAction? = when (parseVoiceCommand(text, final)) {
+            VoiceCommand.SKIP_INTRO -> OwnedSkipAction.SKIP_INTRO
+            VoiceCommand.SKIP_RECAP -> OwnedSkipAction.SKIP_RECAP
+            else -> null
         }
     }
     private var runId: String? = null
