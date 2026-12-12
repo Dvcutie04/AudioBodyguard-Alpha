@@ -74,6 +74,7 @@ final class VoiceCheck: ObservableObject {
     private var window = SoundInputWindow()
     private var run: UInt64 = 0
     private var lastSampleAt = 0.0
+    private var lastDialogueAt = 0.0
     private var inputRoute = ""
     // This fixture has authored buttons, not a TV or third-party player adapter.
     @Published private(set) var demoIntroAvailable = true
@@ -452,7 +453,7 @@ final class VoiceCheck: ObservableObject {
             audio.prepare(); try audio.start()
             let now = ProcessInfo.processInfo.systemUptime
             guard let token = window.start(at: now) else { stop("The input clock is unavailable."); return }
-            run = token; lastSampleAt = now; inputRoute = routeIdentity()
+            run = token; lastSampleAt = now; lastDialogueAt = now; inputRoute = routeIdentity()
             let skipRun = UUID().uuidString
             guard voiceSkipGate.start(runID: skipRun, player: demoSnapshot) else {
                 stop("Test-player session could not start. Tap Start to retry."); return
@@ -490,12 +491,16 @@ final class VoiceCheck: ObservableObject {
         let now = ProcessInfo.processInfo.systemUptime
         if let frame = summaries?.take(), window.offer(run: run, receivedAt: frame.receivedAt, now: now, value: frame.level) {
             lastSampleAt = frame.receivedAt
+            if (frame.level.rmsDbfs ?? -120) > -45 { lastDialogueAt = frame.receivedAt }
             if levels.count == 40 { levels.removeFirst() }
             levels.append(frame.level.rmsDbfs.map { min(1, max(0, ($0 + 60) / 60)) } ?? 0)
         }
         let level = window.current(at: now)
+        if now - lastDialogueAt >= 5 {
+            stop("Listening stopped after 5 seconds without dialogue. Tap Start to listen again."); return
+        }
         guard window.active else {
-            stop(window.endReason == .timeLimit ? "30-second limit reached. Tap Start to try again."
+            stop(window.endReason == .timeLimit ? "30-second safety limit reached. Tap Start to try again."
                 : "The input clock changed. Tap Start to try again."); return
         }
         if let update = words?.take() {
@@ -511,7 +516,7 @@ final class VoiceCheck: ObservableObject {
         levelText = level.rmsDbfs.map { String(format: "Microphone input: %.1f dBFS", $0) }
             ?? "No input signal · quiet or blocked"
         if level.fullScaleSamples > 0 { levelText += "\nInput reached digital full scale" }
-        status = "Listening — on this phone, up to 30 seconds"
+        status = "Listening — stops after 5 seconds of silence"
     }
     func routeChanged() {
         guard running, routeIdentity() != inputRoute else { return }
