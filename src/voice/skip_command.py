@@ -11,9 +11,43 @@ from enum import Enum
 import re
 from typing import Callable
 
-GRAMMAR_VERSION = "voice-skip-v1"
+GRAMMAR_VERSION = "voice-command-v2"
 MAX_TRANSCRIPT_LENGTH = 96
 _PHRASE = re.compile(r"audio\s+bodyguard\s*,?\s*skip\s+(intro|recap)[.!?]?", re.ASCII)
+
+
+class VoiceCommand(str, Enum):
+    SKIP_INTRO = "SKIP_INTRO"
+    SKIP_RECAP = "SKIP_RECAP"
+    VOLUME_UP = "VOLUME_UP"
+    VOLUME_DOWN = "VOLUME_DOWN"
+    POWER_ON = "POWER_ON"
+    POWER_OFF = "POWER_OFF"
+    SELECT = "SELECT"
+
+
+_COMMANDS = {
+    "skip intro": VoiceCommand.SKIP_INTRO,
+    "skip recap": VoiceCommand.SKIP_RECAP,
+    "volume up": VoiceCommand.VOLUME_UP,
+    "volume down": VoiceCommand.VOLUME_DOWN,
+    "power on": VoiceCommand.POWER_ON,
+    "power off": VoiceCommand.POWER_OFF,
+    "ok": VoiceCommand.SELECT,
+    "select": VoiceCommand.SELECT,
+}
+
+
+def parse_voice_command(text: str, *, final: bool) -> VoiceCommand | None:
+    """Exact final-result grammar; no wake phrase, fuzzy matching or compound actions."""
+    if (type(text) is not str or type(final) is not bool or not final
+            or not (1 <= len(text) <= MAX_TRANSCRIPT_LENGTH)
+            or any(not (32 <= ord(ch) <= 126) for ch in text)):
+        return None
+    normalized = text.strip().lower()
+    if normalized.endswith((".", "!", "?")):
+        normalized = normalized[:-1].rstrip()
+    return _COMMANDS.get(normalized)
 
 
 class SkipAction(str, Enum):
@@ -31,10 +65,12 @@ def parse_skip_command(text: str, *, final: bool) -> SkipAction | None:
     """Only the two complete English phrases; no fuzzy or partial matching."""
     if type(text) is not str or type(final) is not bool or not final or not (1 <= len(text) <= MAX_TRANSCRIPT_LENGTH) or any(not (32 <= ord(ch) <= 126) for ch in text):
         return None
-    match = _PHRASE.fullmatch(text.strip().lower())
-    if match is None:
-        return None
-    return SkipAction.SKIP_INTRO if match.group(1) == "intro" else SkipAction.SKIP_RECAP
+    command = parse_voice_command(text, final=final)
+    if command is VoiceCommand.SKIP_INTRO:
+        return SkipAction.SKIP_INTRO
+    if command is VoiceCommand.SKIP_RECAP:
+        return SkipAction.SKIP_RECAP
+    return None
 
 
 def _identifier(value: object) -> bool:
