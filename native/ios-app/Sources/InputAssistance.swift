@@ -569,7 +569,7 @@ struct VoiceCheckView: View {
                     FeaturePictureStep(picture: "voice", caption: "Tap Start voice check, speak, then read the words shown below.", theme: theme)
                     Text("See what your phone hears").font(.title.bold())
 
-                    Text("Tap Start, then say “Audio Bodyguard, skip intro” or “Audio Bodyguard, skip recap.”")
+                    Text("Tap Start, then say one command: “skip intro,” “skip recap,” “volume up,” “volume down,” “power on,” “power off,” “OK,” or “select.” Listening stops after 5 seconds without dialogue.")
                     Text("This check may pause other audio on your iPhone.").font(.caption).foregroundColor(theme.muted)
                     Text(voice.status).font(.headline).accessibilityIdentifier("voice-status")
                     if voice.permissionSettingsAvailable && !voice.cleanupFailed {
