@@ -17,7 +17,7 @@ def test_old_final_denial_cannot_stop_new_listening_run(permission, foreground, 
     assert gate.start('old', state)
     gate.stop()
     assert gate.start('new', state)
-    phrase = 'Audio Bodyguard, skip ' + ('intro' if action is SkipAction.SKIP_INTRO else 'recap')
+    phrase = 'skip ' + ('intro' if action is SkipAction.SKIP_INTRO else 'recap')
     def press(value):
         calls.append(value)
         return True
@@ -40,7 +40,7 @@ def test_old_final_denial_cannot_stop_new_listening_run(permission, foreground, 
 def test_current_denial_invalidates_run_before_other_rejections(permission, foreground, bad_input):
     gate, state, calls = OwnedVoiceSkipGate(), player(), []
     assert gate.start('current', state)
-    proposal = gate.propose('Audio Bodyguard, skip intro', final=True,
+    proposal = gate.propose('skip intro', final=True,
                             run_id='current', observed=state)
     assert proposal is not None
     def press(value):
@@ -59,7 +59,7 @@ def test_current_denial_invalidates_run_before_other_rejections(permission, fore
     assert calls == []
     assert not gate.start('current', state)
     assert gate.start('fresh', state)
-    assert gate.request_final('Audio Bodyguard, skip intro', run_id='fresh', observed=state,
+    assert gate.request_final('skip intro', run_id='fresh', observed=state,
                               permission=True, foreground=True,
                               press_owned_button=press) is SkipDecision.REQUESTED
     assert calls == [SkipAction.SKIP_INTRO]
@@ -69,10 +69,10 @@ def test_current_denial_invalidates_run_before_other_rejections(permission, fore
 def test_old_split_request_cannot_stop_new_pending_proposal(permission, foreground):
     gate, state, calls = OwnedVoiceSkipGate(), player(), []
     assert gate.start('old', state)
-    old = gate.propose('Audio Bodyguard, skip intro', final=True, run_id='old', observed=state)
+    old = gate.propose('skip intro', final=True, run_id='old', observed=state)
     gate.stop()
     assert gate.start('new', state)
-    new = gate.propose('Audio Bodyguard, skip recap', final=True, run_id='new', observed=state)
+    new = gate.propose('skip recap', final=True, run_id='new', observed=state)
     def press(value):
         calls.append(value)
         return True
