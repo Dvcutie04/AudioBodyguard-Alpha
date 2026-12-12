@@ -112,7 +112,7 @@ final class VoiceCheck: ObservableObject {
         guard textFixtureEnabled, let runID = textFixtureRunID else { return }
         // Deliberately supplies final TEXT, not a recognizer or microphone event.
         // Exercises the real owned policy gate and same native player handler.
-        let words = action == .intro ? "Audio Bodyguard, skip intro" : "Audio Bodyguard, skip recap"
+        let words = action == .intro ? "skip intro" : "skip recap"
         let decision = textFixtureGate.requestFinal(
             words, runID: runID, observed: demoSnapshot, permitted: true,
             foreground: UIApplication.shared.applicationState == .active,
