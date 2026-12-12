@@ -14,7 +14,7 @@ final class OwnedVoiceSkipGateTests: XCTestCase {
             XCTAssertEqual(OwnedVoiceSkipGate.parse("skip intro", final: true), .intro)
             XCTAssertEqual(OwnedVoiceSkipGate.parse(" SKIP RECAP. ", final: true), .recap)
             XCTAssertNil(OwnedVoiceSkipGate.parse("skip recap", final: false))
-            for text in ["skip intro", "Audio Bodyguard don't skip intro", "Audio Bodyguard skip next",
+            for text in ["Audio Bodyguard skip intro", "Audio Bodyguard don't skip intro", "Audio Bodyguard skip next",
                          "skip intro please",
                          "Audio Bodyguard\nskip intro", "Audio Bodyguard\tskip recap",
                          "\nskip intro\n", "skip intro\r", "skip intro and recap",
