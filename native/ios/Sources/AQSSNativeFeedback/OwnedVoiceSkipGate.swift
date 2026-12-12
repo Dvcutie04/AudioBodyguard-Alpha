@@ -6,6 +6,30 @@ public enum OwnedSkipAction: String, Equatable {
     case recap = "SKIP_RECAP"
 }
 
+public enum VoiceCommand: Equatable {
+    case skipIntro, skipRecap, volumeUp, volumeDown, powerOn, powerOff, select
+
+    public static func parse(_ text: String, final: Bool) -> VoiceCommand? {
+        guard final, (1...96).contains(text.count),
+              text.unicodeScalars.allSatisfy({ (32...126).contains(Int($0.value)) }) else { return nil }
+        var phrase = text.trimmingCharacters(in: .whitespaces).lowercased()
+        if let last = phrase.last, ".!?".contains(last) {
+            phrase.removeLast()
+            phrase = phrase.trimmingCharacters(in: .whitespaces)
+        }
+        switch phrase {
+        case "skip intro": return .skipIntro
+        case "skip recap": return .skipRecap
+        case "volume up": return .volumeUp
+        case "volume down": return .volumeDown
+        case "power on": return .powerOn
+        case "power off": return .powerOff
+        case "ok", "select": return .select
+        default: return nil
+        }
+    }
+}
+
 public enum OwnedSkipDecision: Equatable {
     case unavailable
     case requested
@@ -59,7 +83,7 @@ public struct OwnedSkipProposal {
 /// Main-actor gate: final recognition proposes; fresh state authorizes one callback.
 /// A callback result is REQUESTED, never proof of an external player/TV effect.
 @MainActor public final class OwnedVoiceSkipGate {
-    public static let grammarVersion = "voice-skip-v1"
+    public static let grammarVersion = "voice-command-v2"
     private var runID: String?
     private var lastRunID: String?
     private var selected: OwnedSkipSnapshot?
