@@ -66,7 +66,8 @@ class MicrophoneLifecycleTest {
     @Test fun voiceStopsAtTheElapsedTimeLimitWithoutAnotherCallback() {
         val run = VoiceInputRun()
         val token = assertNotNull(run.start(1000))
-        run.observeDialogue(token, 26000, true)
+        // Keep the silence deadline fresh so this assertion isolates the 30-second hard limit.
+        run.observeDialogue(token, 30000, true)
         assertTrue(run.accepts(token, 30999, true, true))
         assertFalse(run.accepts(token, 31000, true, true))
         assertEquals(VoiceInputRun.EndReason.timeLimit, run.endReason)
