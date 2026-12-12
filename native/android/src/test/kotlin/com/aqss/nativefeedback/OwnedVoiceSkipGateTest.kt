@@ -11,7 +11,7 @@ class OwnedVoiceSkipGateTest {
         assertEquals(OwnedSkipAction.SKIP_INTRO, OwnedVoiceSkipGate.parse("skip intro", true))
         assertEquals(OwnedSkipAction.SKIP_RECAP, OwnedVoiceSkipGate.parse(" SKIP RECAP. ", true))
         assertNull(OwnedVoiceSkipGate.parse("skip recap", false))
-        for (text in listOf("skip intro", "Audio Bodyguard don't skip intro", "Audio Bodyguard skip next",
+        for (text in listOf("Audio Bodyguard skip intro", "Audio Bodyguard don't skip intro", "Audio Bodyguard skip next",
                             "skip intro please",
                             "Audio Bodyguard\nskip intro", "Audio Bodyguard\tskip recap",
                             "\nskip intro\n", "skip intro\r", "skip intro and recap",
