@@ -95,7 +95,7 @@ public struct OwnedSkipProposal {
     public static func parse(_ text: String, final: Bool) -> OwnedSkipAction? {
         guard final, (1...96).contains(text.count), text.unicodeScalars.allSatisfy({ (32...126).contains(Int($0.value)) }) else { return nil }
         let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard let regex = try? NSRegularExpression(pattern: #"^skip\\s+(intro|recap)[.!?]?$"#),
+        guard let regex = try? NSRegularExpression(pattern: #"^skip\s+(intro|recap)[.!?]?$"#),
               let match = regex.firstMatch(in: normalized, range: NSRange(normalized.startIndex..., in: normalized)),
               match.range.location == 0, match.range.length == (normalized as NSString).length,
               let range = Range(match.range(at: 1), in: normalized) else { return nil }
