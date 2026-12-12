@@ -402,7 +402,7 @@ class InputAssistanceActivity : Activity() {
     private fun voicePage() {
         label("See what your phone hears", true)
 
-        label("Tap Start, then say “Audio Bodyguard, skip intro” or “Audio Bodyguard, skip recap.”")
+        label("Tap Start, then say one command: “skip intro,” “skip recap,” “volume up,” “volume down,” “power on,” “power off,” “OK,” or “select.” Listening stops after 5 seconds without dialogue.")
         status = label("Microphone off", true)
         permissionSettingsButton = action("Open app settings") { openVoicePermissionSettings() }.apply { visibility = View.GONE }
         meter = InputMeter(this, skin.violet)
