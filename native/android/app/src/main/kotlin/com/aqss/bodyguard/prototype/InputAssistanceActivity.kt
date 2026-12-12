@@ -95,7 +95,7 @@ class InputAssistanceActivity : Activity() {
         val id = finalTextFixtureRunId ?: return
         // Explicit synthetic final text: no OS recognizer, permission or audio was exercised.
         val words = if (action == OwnedSkipAction.SKIP_INTRO)
-            "Audio Bodyguard, skip intro" else "Audio Bodyguard, skip recap"
+            "skip intro" else "skip recap"
         val decision = finalTextFixtureGate.requestFinal(
             words, id, demoSnapshot(), permitted = true,
             foreground = visible && hasWindowFocus() && !isFinishing && !isDestroyed,
