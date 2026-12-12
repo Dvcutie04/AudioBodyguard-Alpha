@@ -27,7 +27,7 @@ def test_exact_final_phrases(phrase, kind):
 
 
 @pytest.mark.parametrize("phrase", [
-    "skip intro", "Audio Bodyguard skip", "Audio Bodyguard skip ads",
+    "Audio Bodyguard skip intro", "Audio Bodyguard skip", "Audio Bodyguard skip ads",
     "Don't skip intro", "Audio Bodyguard don't skip intro",
     "skip intro please", "skip recap then skip intro",
     "Audio Bodyguard skip next", "skip intro? yes",
