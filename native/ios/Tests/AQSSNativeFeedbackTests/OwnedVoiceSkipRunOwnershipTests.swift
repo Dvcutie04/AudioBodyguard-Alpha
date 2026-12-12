@@ -11,8 +11,8 @@ final class OwnedVoiceSkipRunOwnershipTests: XCTestCase {
     func testOldFinalDenialCannotStopNewListeningRun() async {
         await MainActor.run {
             for (permitted, foreground) in [(false, true), (true, false)] {
-                for (phrase, expected) in [("Audio Bodyguard, skip intro", OwnedSkipAction.intro),
-                                          ("Audio Bodyguard, skip recap", .recap)] {
+                for (phrase, expected) in [("skip intro", OwnedSkipAction.intro),
+                                          ("skip recap", .recap)] {
                     let gate = OwnedVoiceSkipGate(), state = player()
                     var calls: [OwnedSkipAction] = []
                     let press: (OwnedSkipAction) -> Bool = { calls.append($0); return true }
@@ -41,7 +41,7 @@ final class OwnedVoiceSkipRunOwnershipTests: XCTestCase {
                     var calls: [OwnedSkipAction] = []
                     let press: (OwnedSkipAction) -> Bool = { calls.append($0); return true }
                     XCTAssertTrue(gate.start(runID: "current", player: state))
-                    let proposal = gate.propose("Audio Bodyguard, skip intro", final: true,
+                    let proposal = gate.propose("skip intro", final: true,
                                                 runID: "current", observed: state)
                     XCTAssertNotNil(proposal)
                     XCTAssertEqual(gate.request(missing ? nil : proposal, runID: "current",
@@ -54,7 +54,7 @@ final class OwnedVoiceSkipRunOwnershipTests: XCTestCase {
                     XCTAssertEqual(calls, [])
                     XCTAssertFalse(gate.start(runID: "current", player: state))
                     XCTAssertTrue(gate.start(runID: "fresh", player: state))
-                    XCTAssertEqual(gate.requestFinal("Audio Bodyguard, skip intro", runID: "fresh",
+                    XCTAssertEqual(gate.requestFinal("skip intro", runID: "fresh",
                         observed: state, permitted: true, foreground: true, pressOwnedButton: press), .requested)
                     XCTAssertEqual(calls, [.intro])
                 }
@@ -69,10 +69,10 @@ final class OwnedVoiceSkipRunOwnershipTests: XCTestCase {
                 var calls: [OwnedSkipAction] = []
                 let press: (OwnedSkipAction) -> Bool = { calls.append($0); return true }
                 XCTAssertTrue(gate.start(runID: "old", player: state))
-                let old = gate.propose("Audio Bodyguard, skip intro", final: true, runID: "old", observed: state)
+                let old = gate.propose("skip intro", final: true, runID: "old", observed: state)
                 gate.stop()
                 XCTAssertTrue(gate.start(runID: "new", player: state))
-                let new = gate.propose("Audio Bodyguard, skip recap", final: true, runID: "new", observed: state)
+                let new = gate.propose("skip recap", final: true, runID: "new", observed: state)
                 XCTAssertNotNil(old); XCTAssertNotNil(new)
                 XCTAssertEqual(gate.request(old, runID: "old", observed: state, permitted: permitted,
                     foreground: foreground, pressOwnedButton: press), .unavailable)
