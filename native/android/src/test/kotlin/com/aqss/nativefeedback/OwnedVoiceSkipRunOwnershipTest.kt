@@ -8,8 +8,8 @@ class OwnedVoiceSkipRunOwnershipTest {
 
     @Test fun oldFinalDenialCannotStopNewListeningRun() {
         for ((permitted, foreground) in listOf(false to true, true to false)) {
-            for ((phrase, expected) in listOf("Audio Bodyguard, skip intro" to OwnedSkipAction.SKIP_INTRO,
-                                             "Audio Bodyguard, skip recap" to OwnedSkipAction.SKIP_RECAP)) {
+            for ((phrase, expected) in listOf("skip intro" to OwnedSkipAction.SKIP_INTRO,
+                                             "skip recap" to OwnedSkipAction.SKIP_RECAP)) {
                 val gate = OwnedVoiceSkipGate()
                 val state = player()
                 val calls = mutableListOf<OwnedSkipAction>()
@@ -38,7 +38,7 @@ class OwnedVoiceSkipRunOwnershipTest {
                 val calls = mutableListOf<OwnedSkipAction>()
                 val press: (OwnedSkipAction) -> Boolean = { calls.add(it); true }
                 assertTrue(gate.start("current", state))
-                val proposal = assertNotNull(gate.propose("Audio Bodyguard, skip intro", true, "current", state))
+                val proposal = assertNotNull(gate.propose("skip intro", true, "current", state))
                 assertEquals(OwnedSkipDecision.UNAVAILABLE,
                     gate.request(if (missing) null else proposal, "current",
                         if (missing) state else player(2), permitted, foreground, press))
@@ -50,7 +50,7 @@ class OwnedVoiceSkipRunOwnershipTest {
                 assertFalse(gate.start("current", state))
                 assertTrue(gate.start("fresh", state))
                 assertEquals(OwnedSkipDecision.REQUESTED,
-                    gate.requestFinal("Audio Bodyguard, skip intro", "fresh", state, true, true, press))
+                    gate.requestFinal("skip intro", "fresh", state, true, true, press))
                 assertEquals(listOf(OwnedSkipAction.SKIP_INTRO), calls)
             }
         }
@@ -63,10 +63,10 @@ class OwnedVoiceSkipRunOwnershipTest {
             val calls = mutableListOf<OwnedSkipAction>()
             val press: (OwnedSkipAction) -> Boolean = { calls.add(it); true }
             assertTrue(gate.start("old", state))
-            val old = assertNotNull(gate.propose("Audio Bodyguard, skip intro", true, "old", state))
+            val old = assertNotNull(gate.propose("skip intro", true, "old", state))
             gate.stop()
             assertTrue(gate.start("new", state))
-            val new = assertNotNull(gate.propose("Audio Bodyguard, skip recap", true, "new", state))
+            val new = assertNotNull(gate.propose("skip recap", true, "new", state))
             assertEquals(OwnedSkipDecision.UNAVAILABLE,
                 gate.request(old, "old", state, permitted, foreground, press))
             assertEquals(emptyList(), calls)

@@ -23,18 +23,22 @@ class ForegroundMicrophoneGate(private val exclusion: ForegroundAudioExclusion =
 
 /** Main-thread recognition lifetime. OS scheduling is not a physical cutoff bound. */
 class VoiceInputRun {
-    enum class EndReason { stopped, inactive, permission, clockInvalid, timeLimit }
+    enum class EndReason { stopped, inactive, permission, clockInvalid, silenceTimeout, timeLimit }
     var endReason = EndReason.stopped
         private set
     private var active = false
     private var generation = 0L
     private var started = 0L
     private var checked = 0L
+    private var lastDialogueAt = 0L
     fun start(now: Long): Long? {
         stop()
         if (now < 0 || generation == Long.MAX_VALUE) return null
-        generation++; started = now; checked = now; active = true
+        generation++; started = now; checked = now; lastDialogueAt = now; active = true
         return generation
+    }
+    fun observeDialogue(run: Long, now: Long, dialogueDetected: Boolean) {
+        if (active && run == generation && now >= lastDialogueAt && dialogueDetected) lastDialogueAt = now
     }
     fun accepts(run: Long, now: Long, foreground: Boolean, permission: Boolean): Boolean {
         if (!active || run != generation) return false
@@ -42,6 +46,7 @@ class VoiceInputRun {
             !foreground -> EndReason.inactive
             !permission -> EndReason.permission
             now < checked -> EndReason.clockInvalid
+            now - lastDialogueAt >= 5_000 -> EndReason.silenceTimeout
             now - started >= 30_000 -> EndReason.timeLimit
             else -> null
         }

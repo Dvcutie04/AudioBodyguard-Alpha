@@ -1349,7 +1349,7 @@ final class AQSSReadOnlyUITests: XCTestCase {
         let app = launch()
         tab("sound", app); tap("Voice check", app)
         label("Microphone off", app)
-        label("Tap Start, then say “Audio Bodyguard, skip intro” or “Audio Bodyguard, skip recap.”", app)
+        label("Voice phrases: “skip intro,” “skip recap,” “volume up,” “volume down,” “power on,” “power off,” “OK,” or “select.” Listening stops after 5 seconds without dialogue. Only Skip Intro/Recap are currently connected to the local test player; TV controls are not yet enabled.", app)
         label("These are test-player buttons in Audio Bodyguard only.", app)
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Make the TV quieter")).firstMatch.exists)
         let intro = app.buttons["voice-demo-skip-intro"]

@@ -66,10 +66,37 @@ class MicrophoneLifecycleTest {
     @Test fun voiceStopsAtTheElapsedTimeLimitWithoutAnotherCallback() {
         val run = VoiceInputRun()
         val token = assertNotNull(run.start(1000))
+        // Keep the silence deadline fresh so this assertion isolates the 30-second hard limit.
+        run.observeDialogue(token, 30000, true)
         assertTrue(run.accepts(token, 30999, true, true))
         assertFalse(run.accepts(token, 31000, true, true))
         assertEquals(VoiceInputRun.EndReason.timeLimit, run.endReason)
         assertFalse(run.accepts(token, 31001, true, true))
+    }
+
+    @Test fun fiveSecondsWithoutDialogueStopsAndNewSpeechResetsSilenceDeadline() {
+        val run = VoiceInputRun()
+        val token = assertNotNull(run.start(1000))
+        assertTrue(run.accepts(token, 5999, true, true))
+        assertFalse(run.accepts(token, 6000, true, true))
+        assertEquals(VoiceInputRun.EndReason.silenceTimeout, run.endReason)
+
+        val resumed = VoiceInputRun()
+        val next = assertNotNull(resumed.start(1000))
+        resumed.observeDialogue(next, 4500, true)
+        assertTrue(resumed.accepts(next, 9499, true, true))
+        assertFalse(resumed.accepts(next, 9500, true, true))
+        assertEquals(VoiceInputRun.EndReason.silenceTimeout, resumed.endReason)
+    }
+
+    @Test fun staleDialogueCallbackCannotExtendANewerRun() {
+        val run = VoiceInputRun()
+        val old = assertNotNull(run.start(1000))
+        run.stop()
+        val current = assertNotNull(run.start(2000))
+        run.observeDialogue(old, 6900, true)
+        assertFalse(run.accepts(current, 7000, true, true))
+        assertEquals(VoiceInputRun.EndReason.silenceTimeout, run.endReason)
     }
 
     @Test fun inactivityAndPermissionLossLatchVoiceOff() {

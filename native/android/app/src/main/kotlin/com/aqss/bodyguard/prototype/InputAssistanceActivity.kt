@@ -95,7 +95,7 @@ class InputAssistanceActivity : Activity() {
         val id = finalTextFixtureRunId ?: return
         // Explicit synthetic final text: no OS recognizer, permission or audio was exercised.
         val words = if (action == OwnedSkipAction.SKIP_INTRO)
-            "Audio Bodyguard, skip intro" else "Audio Bodyguard, skip recap"
+            "skip intro" else "skip recap"
         val decision = finalTextFixtureGate.requestFinal(
             words, id, demoSnapshot(), permitted = true,
             foreground = visible && hasWindowFocus() && !isFinishing && !isDestroyed,
@@ -402,7 +402,7 @@ class InputAssistanceActivity : Activity() {
     private fun voicePage() {
         label("See what your phone hears", true)
 
-        label("Tap Start, then say “Audio Bodyguard, skip intro” or “Audio Bodyguard, skip recap.”")
+        label("Voice phrases: “skip intro,” “skip recap,” “volume up,” “volume down,” “power on,” “power off,” “OK,” or “select.” Listening stops after 5 seconds without dialogue. Only Skip Intro/Recap are currently connected to the local test player; TV controls are not yet enabled.")
         status = label("Microphone off", true)
         permissionSettingsButton = action("Open app settings") { openVoicePermissionSettings() }.apply { visibility = View.GONE }
         meter = InputMeter(this, skin.violet)
@@ -480,7 +480,7 @@ class InputAssistanceActivity : Activity() {
         action("? Voice help") { skin.menu("Voice help", listOf(
             "Jump to voice steps" to { openSetup("voice") },
             "Clear words" to { stopVoice(); details.text = "No words recognized yet" }
-        ), "Digital recognizer levels are not room loudness. A final recognized command can activate an available test-player button once. Check the result; no TV command is sent. Listening stops when you leave.") }
+        ), "Digital recognizer levels are not room loudness. A final recognized command can activate an available test-player button once. Check the result; no TV command is sent. Listening stops after five seconds without dialogue or when you leave.") }
     }
     private fun startVoice() {
         if (!visible || !hasWindowFocus() || isFinishing) return
@@ -520,12 +520,13 @@ class InputAssistanceActivity : Activity() {
             startButton.text = "Stop listening"; status.text = "Starting microphone…"
             service.setRecognitionListener(object : RecognitionListener {
                 private fun valid() = validVoice(token)
-                override fun onReadyForSpeech(params: Bundle?) { if (valid()) status.text = "Listening — on this phone, up to 30 seconds" }
-                override fun onBeginningOfSpeech() { if (valid()) status.text = "Speech detected — words are provisional" }
+                override fun onReadyForSpeech(params: Bundle?) { if (valid()) status.text = "Listening — stops after 5 seconds of silence" }
+                override fun onBeginningOfSpeech() { voiceRun.observeDialogue(token, SystemClock.elapsedRealtime(), true); if (valid()) status.text = "Speech detected — words are provisional" }
                 override fun onRmsChanged(rmsdB: Float) {
+                    val now = SystemClock.elapsedRealtime()
+                    voiceRun.observeDialogue(token, now, rmsdB.isFinite() && rmsdB > -45f)
                     if (!valid()) return
                     if (!rmsdB.isFinite()) { stopVoice("Recognizer input level was invalid. Tap Start to retry."); return }
-                    val now = SystemClock.elapsedRealtime()
                     if (now - lastLevelAt < 100) return
                     lastLevelAt = now
                     meter.add(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
@@ -583,7 +584,8 @@ class InputAssistanceActivity : Activity() {
         if (voiceRun.accepts(token, SystemClock.elapsedRealtime(), visible && hasWindowFocus() && !isFinishing,
                 checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)) return true
         val message = when (voiceRun.endReason) {
-            VoiceInputRun.EndReason.timeLimit -> "30-second limit reached. Tap Start to try again."
+            VoiceInputRun.EndReason.silenceTimeout -> "Listening stopped after 5 seconds without dialogue. Tap Start to listen again."
+            VoiceInputRun.EndReason.timeLimit -> "30-second safety limit reached. Tap Start to try again."
             VoiceInputRun.EndReason.permission -> "Microphone permission was removed. Tap Start to check permission."
             VoiceInputRun.EndReason.clockInvalid -> "The input clock changed. Tap Start to try again."
             else -> "Microphone stopped when you left the voice check."
