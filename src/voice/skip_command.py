@@ -13,7 +13,7 @@ from typing import Callable
 
 GRAMMAR_VERSION = "voice-command-v2"
 MAX_TRANSCRIPT_LENGTH = 96
-_PHRASE = re.compile(r"audio\s+bodyguard\s*,?\s*skip\s+(intro|recap)[.!?]?", re.ASCII)
+_PHRASE = re.compile(r"skip\s+(intro|recap)[.!?]?", re.ASCII)
 
 
 class VoiceCommand(str, Enum):
