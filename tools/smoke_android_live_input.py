@@ -459,7 +459,7 @@ def main():
         tap("Voice check. See microphone activity and recognized words", "voice_fixture_open")
         wait_for_all(("Microphone off", "No words recognized yet", "Start voice check"),
                      "voice_fixture_no_capture")
-        instructions = wait_for("Tap Start, then say one command: “skip intro,” “skip recap,” “volume up,” “volume down,” “power on,” “power off,” “OK,” or “select.” Listening stops after 5 seconds without dialogue.", "voice_fixture_new_commands")
+        instructions = wait_for("Voice phrases: “skip intro,” “skip recap,” “volume up,” “volume down,” “power on,” “power off,” “OK,” or “select.” Listening stops after 5 seconds without dialogue. Only Skip Intro/Recap are currently connected to the local test player; TV controls are not yet enabled.", "voice_fixture_new_commands")
         assert not has(instructions, "Make the TV quieter"), "Voice setup must not suggest unsupported TV volume control"
 
         def move_voice_view(name, up):
