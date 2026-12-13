@@ -672,7 +672,10 @@ final class AQSSReadOnlyUITests: XCTestCase {
             lastReadiness += "; matching frame for \(now - since) seconds"
             return now >= since && now - since >= 0.25
         }, object: nil)
-        guard XCTWaiter.wait(for: [layoutReady], timeout: 3) == .completed else {
+        // Rotation and XCTest accessibility snapshots can take several seconds
+        // to converge on iPad. Keep the same landscape, bounds, hittability and
+        // 0.25-second stable-frame requirements; allow the transition to settle.
+        guard XCTWaiter.wait(for: [layoutReady], timeout: 8) == .completed else {
             screenshot("Worksheet rotation did not settle before Review", app)
             XCTFail("Require stable landscape Review geometry before the first tap; last observation: \(lastReadiness). \(app.debugDescription)")
             return
@@ -2353,7 +2356,22 @@ final class AQSSReadOnlyUITests: XCTestCase {
         label("No independent observation is available", app)
         dismissSettingHelp(app)
         jump("Privacy and storage", app)
-        tap("About Privacy and storage", app)
+        // The jump closes its menu before the SwiftUI ScrollViewReader finishes
+        // moving the advanced Settings surface to the privacy anchor. Wait for
+        // the actual help control to become a full, hittable viewport target;
+        // do not let the next tap race the outgoing menu or stale scroll layout.
+        let settingsScroll = app.scrollViews["home-scroll"]
+        let privacyHelp = app.buttons["help-privacy"]
+        let privacyReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard settingsScroll.exists, privacyHelp.exists, privacyHelp.isHittable else { return false }
+            let viewport = settingsScroll.frame.intersection(app.frame).insetBy(dx: 0, dy: 24)
+            let visible = privacyHelp.frame.intersection(viewport)
+            return !visible.isNull && visible.width >= min(44, privacyHelp.frame.width)
+                && visible.height >= min(44, privacyHelp.frame.height)
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [privacyReady], timeout: 8), .completed,
+                       "Privacy help must settle inside the active advanced Settings viewport")
+        tap("About Privacy and storage", app, scroll: settingsScroll)
         label("No audio files saved by this app", app)
         label("Appearance and guide progress stay on this phone", app)
         screenshot("Advanced privacy", app)
