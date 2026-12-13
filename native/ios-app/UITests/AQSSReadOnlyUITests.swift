@@ -1873,9 +1873,16 @@ final class AQSSReadOnlyUITests: XCTestCase {
         // Match within the active surface. A sheet can coexist with an
         // identically named button on the page underneath it.
         let scroll = explicitScroll ?? (app.scrollViews["setup-help-scroll"].exists ? app.scrollViews["setup-help-scroll"] : app.scrollViews["photo-review-scroll"].exists ? app.scrollViews["photo-review-scroll"] : app.scrollViews["setup-scroll"].exists ? app.scrollViews["setup-scroll"] : app.scrollViews["setting-help-scroll"].exists ? app.scrollViews["setting-help-scroll"] : app.scrollViews["menu-scroll"].exists ? app.scrollViews["menu-scroll"] : app.scrollViews["guide-scroll"].exists ? app.scrollViews["guide-scroll"] : app.scrollViews["sound-check-scroll"].exists ? app.scrollViews["sound-check-scroll"] : app.scrollViews["home-scroll"])
-        let button = scroll.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
-        // Recent SwiftUI versions can omit offscreen rows from an AX snapshot.
-        // Search the scroll surface before deciding that a control is missing.
+        let matchingButtons = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title))
+        // iOS 18.5 can expose SwiftUI buttons in the application accessibility
+        // tree without returning them from the identified ScrollView.buttons
+        // descendant query. Resolve the control globally, then bind it back to
+        // the active scroll surface by geometry so a same-label control behind
+        // a sheet cannot be selected accidentally.
+        let visibleSurfaceButton = matchingButtons.allElementsBoundByIndex.first {
+            $0.exists && scroll.frame.intersects($0.frame)
+        }
+        let button = visibleSurfaceButton ?? matchingButtons.firstMatch
         _ = button.waitForExistence(timeout: 3)
         // isHittable alone can describe a sliver under a fixed bar. Require a
         // usable visible target inside the content viewport, then tap its
