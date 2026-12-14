@@ -261,11 +261,12 @@ class ReadOnlyHomeActivity : Activity() {
         target?.let { targets[it] = box }
         content(box); return box
     }
-    private fun action(parent: LinearLayout, title: String, primary: Boolean = false, expanded: Boolean? = null, onClick: () -> Unit) {
+    private fun action(parent: LinearLayout, title: String, primary: Boolean = false, expanded: Boolean? = null, description: String? = null, onClick: () -> Unit) {
         parent.addView(button(title, primary, onClick).apply {
+            description?.let { contentDescription = it }
             expanded?.let { value ->
                 val state = if (value) "Expanded" else "Collapsed"
-                if (Build.VERSION.SDK_INT >= 30) stateDescription = state else contentDescription = "$title. $state"
+                if (Build.VERSION.SDK_INT >= 30) stateDescription = state else contentDescription = "${description ?: title}. $state"
             }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
     }
@@ -571,7 +572,7 @@ class ReadOnlyHomeActivity : Activity() {
                 } })
             }
         }
-        action(column, "? More settings") {
+        action(column, "? More settings", description = "More settings") {
             skin.menu("More settings", listOf(
                 "Jump to Advanced Settings" to { rememberPage(); tutorial.close(false); advancedExpanded = true; renderPage() },
                 "Build details" to { showBuildDetails() },
