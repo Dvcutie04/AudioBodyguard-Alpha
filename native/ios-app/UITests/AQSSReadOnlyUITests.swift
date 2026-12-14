@@ -529,12 +529,16 @@ final class AQSSReadOnlyUITests: XCTestCase {
             field.typeText(value)
             XCTAssertEqual(field.value as? String, value, id)
             if submitEachField {
-                field.typeText("\n")
                 let keyboard = app.keyboards.firstMatch
+                XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "Expected the software keyboard for \(id)")
+                let done = keyboard.buttons.matching(NSPredicate(format: "label ==[c] %@", "Done")).firstMatch
+                XCTAssertTrue(done.waitForExistence(timeout: 5), "Expected the TextField Done action for \(id)")
+                XCTAssertTrue(done.isHittable, "Done must be an actionable keyboard control for \(id)")
+                done.tap()
                 let dismissed = XCTNSPredicateExpectation(
                     predicate: NSPredicate(format: "exists == false"), object: keyboard)
                 XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed,
-                               "The keyboard should close after submitting \(id)")
+                               "The keyboard should close after its Done action for \(id)")
             }
         }
         if !submitEachField {
@@ -1879,24 +1883,29 @@ final class AQSSReadOnlyUITests: XCTestCase {
         let matchingButtons = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title))
         // iOS 18.5 can expose SwiftUI buttons in the application accessibility
         // tree without returning them from the identified ScrollView.buttons
-        // descendant query. Resolve the control globally, then bind it back to
-        // the active scroll surface by geometry so a same-label control behind
-        // a sheet cannot be selected accidentally.
-        let visibleSurfaceButton = matchingButtons.allElementsBoundByIndex.first {
-            $0.exists && scroll.frame.intersects($0.frame)
-        }
-        let button = visibleSurfaceButton ?? matchingButtons.firstMatch
-        _ = button.waitForExistence(timeout: 3)
-        // isHittable alone can describe a sliver under a fixed bar. Require a
-        // usable visible target inside the content viewport, then tap its
-        // intersection center below. Requiring the original row's center can
-        // oscillate past tall accessibility rows even when a safe target exists.
+        // descendant query. Resolve globally, but prefer the actual hittable
+        // control in the active viewport. A full-screen sheet's frame also
+        // intersects controls underneath it, so frame intersection alone can
+        // select a covered duplicate (for example, help-privacy behind Jump to).
         func insideViewport(_ frame: CGRect) -> Bool {
             let viewport = scroll.frame.intersection(app.frame).insetBy(dx: 0, dy: 24)
             let visible = frame.intersection(viewport)
             return !visible.isNull && visible.height >= min(44, frame.height)
                 && visible.width >= min(44, frame.width)
         }
+        let candidates = matchingButtons.allElementsBoundByIndex.filter { $0.exists }
+        let visibleSurfaceButton = candidates.first {
+            $0.isHittable && insideViewport($0.frame)
+        }
+        let scrollSurfaceButton = candidates.first {
+            $0.frame.width > 0 && $0.frame.height > 0 && scroll.frame.intersects($0.frame)
+        }
+        let button = visibleSurfaceButton ?? scrollSurfaceButton ?? matchingButtons.firstMatch
+        _ = button.waitForExistence(timeout: 3)
+        // Require a usable visible target inside the content viewport, then
+        // tap its intersection center below. Requiring the original row's
+        // center can oscillate past tall accessibility rows even when a safe
+        // target exists.
         var below = true
         for _ in 0..<16 {
             guard scroll.exists else {
