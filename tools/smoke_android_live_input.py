@@ -2499,7 +2499,12 @@ def main():
         time.sleep(.25)
     (out / "screen-lock-power-state.txt").write_text(lock_power)
     assert locked, "KEYCODE_SLEEP did not produce an observable non-interactive screen state"
-    lock_appops = adb("shell", "cmd", "appops", "get", package, "RECORD_AUDIO").decode()
+    lock_appops = ""
+    for _ in range(40):
+        lock_appops = adb("shell", "cmd", "appops", "get", package, "RECORD_AUDIO").decode()
+        if "(running)" not in lock_appops:
+            break
+        time.sleep(.25)
     (out / "after-screen-lock-appops.txt").write_text(lock_appops)
     assert "(running)" not in lock_appops, lock_appops
     adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
