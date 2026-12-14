@@ -145,7 +145,7 @@ assert_settings_controls() {
     tap_tutorial_label "Exit tutorial" settings_initial_exit
     tap_tutorial_label "Settings" settings_initial_open
     # Nested Settings Back must return to Settings, then to the previous page.
-    tap_scroll_label "Advanced Settings" advanced_open
+    tap_scroll_label "More settings" advanced_open
     capture_ui advanced_settings
     assert_tutorial_label advanced_settings "Captions"
     assert_tutorial_label advanced_settings "About Captions"
