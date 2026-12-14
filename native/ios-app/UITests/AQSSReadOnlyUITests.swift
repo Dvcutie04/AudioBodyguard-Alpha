@@ -529,12 +529,16 @@ final class AQSSReadOnlyUITests: XCTestCase {
             field.typeText(value)
             XCTAssertEqual(field.value as? String, value, id)
             if submitEachField {
-                field.typeText("\n")
                 let keyboard = app.keyboards.firstMatch
+                XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "Expected the software keyboard for \(id)")
+                let done = keyboard.buttons.matching(NSPredicate(format: "label ==[c] %@", "Done")).firstMatch
+                XCTAssertTrue(done.waitForExistence(timeout: 5), "Expected the TextField Done action for \(id)")
+                XCTAssertTrue(done.isHittable, "Done must be an actionable keyboard control for \(id)")
+                done.tap()
                 let dismissed = XCTNSPredicateExpectation(
                     predicate: NSPredicate(format: "exists == false"), object: keyboard)
                 XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed,
-                               "The keyboard should close after submitting \(id)")
+                               "The keyboard should close after its Done action for \(id)")
             }
         }
         if !submitEachField {
@@ -672,7 +676,10 @@ final class AQSSReadOnlyUITests: XCTestCase {
             lastReadiness += "; matching frame for \(now - since) seconds"
             return now >= since && now - since >= 0.25
         }, object: nil)
-        guard XCTWaiter.wait(for: [layoutReady], timeout: 3) == .completed else {
+        // Rotation and XCTest accessibility snapshots can take several seconds
+        // to converge on iPad. Keep the same landscape, bounds, hittability and
+        // 0.25-second stable-frame requirements; allow the transition to settle.
+        guard XCTWaiter.wait(for: [layoutReady], timeout: 8) == .completed else {
             screenshot("Worksheet rotation did not settle before Review", app)
             XCTFail("Require stable landscape Review geometry before the first tap; last observation: \(lastReadiness). \(app.debugDescription)")
             return
@@ -1873,20 +1880,32 @@ final class AQSSReadOnlyUITests: XCTestCase {
         // Match within the active surface. A sheet can coexist with an
         // identically named button on the page underneath it.
         let scroll = explicitScroll ?? (app.scrollViews["setup-help-scroll"].exists ? app.scrollViews["setup-help-scroll"] : app.scrollViews["photo-review-scroll"].exists ? app.scrollViews["photo-review-scroll"] : app.scrollViews["setup-scroll"].exists ? app.scrollViews["setup-scroll"] : app.scrollViews["setting-help-scroll"].exists ? app.scrollViews["setting-help-scroll"] : app.scrollViews["menu-scroll"].exists ? app.scrollViews["menu-scroll"] : app.scrollViews["guide-scroll"].exists ? app.scrollViews["guide-scroll"] : app.scrollViews["sound-check-scroll"].exists ? app.scrollViews["sound-check-scroll"] : app.scrollViews["home-scroll"])
-        let button = scroll.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
-        // Recent SwiftUI versions can omit offscreen rows from an AX snapshot.
-        // Search the scroll surface before deciding that a control is missing.
-        _ = button.waitForExistence(timeout: 3)
-        // isHittable alone can describe a sliver under a fixed bar. Require a
-        // usable visible target inside the content viewport, then tap its
-        // intersection center below. Requiring the original row's center can
-        // oscillate past tall accessibility rows even when a safe target exists.
+        let matchingButtons = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title))
+        // iOS 18.5 can expose SwiftUI buttons in the application accessibility
+        // tree without returning them from the identified ScrollView.buttons
+        // descendant query. Resolve globally, but prefer the actual hittable
+        // control in the active viewport. A full-screen sheet's frame also
+        // intersects controls underneath it, so frame intersection alone can
+        // select a covered duplicate (for example, help-privacy behind Jump to).
         func insideViewport(_ frame: CGRect) -> Bool {
             let viewport = scroll.frame.intersection(app.frame).insetBy(dx: 0, dy: 24)
             let visible = frame.intersection(viewport)
             return !visible.isNull && visible.height >= min(44, frame.height)
                 && visible.width >= min(44, frame.width)
         }
+        let candidates = matchingButtons.allElementsBoundByIndex.filter { $0.exists }
+        let visibleSurfaceButton = candidates.first {
+            $0.isHittable && insideViewport($0.frame)
+        }
+        let scrollSurfaceButton = candidates.first {
+            $0.frame.width > 0 && $0.frame.height > 0 && scroll.frame.intersects($0.frame)
+        }
+        let button = visibleSurfaceButton ?? scrollSurfaceButton ?? matchingButtons.firstMatch
+        _ = button.waitForExistence(timeout: 3)
+        // Require a usable visible target inside the content viewport, then
+        // tap its intersection center below. Requiring the original row's
+        // center can oscillate past tall accessibility rows even when a safe
+        // target exists.
         var below = true
         for _ in 0..<16 {
             guard scroll.exists else {
@@ -2346,7 +2365,22 @@ final class AQSSReadOnlyUITests: XCTestCase {
         label("No independent observation is available", app)
         dismissSettingHelp(app)
         jump("Privacy and storage", app)
-        tap("About Privacy and storage", app)
+        // The jump closes its menu before the SwiftUI ScrollViewReader finishes
+        // moving the advanced Settings surface to the privacy anchor. Wait for
+        // the actual help control to become a full, hittable viewport target;
+        // do not let the next tap race the outgoing menu or stale scroll layout.
+        let settingsScroll = app.scrollViews["home-scroll"]
+        let privacyHelp = app.buttons["help-privacy"]
+        let privacyReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard settingsScroll.exists, privacyHelp.exists, privacyHelp.isHittable else { return false }
+            let viewport = settingsScroll.frame.intersection(app.frame).insetBy(dx: 0, dy: 24)
+            let visible = privacyHelp.frame.intersection(viewport)
+            return !visible.isNull && visible.width >= min(44, privacyHelp.frame.width)
+                && visible.height >= min(44, privacyHelp.frame.height)
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [privacyReady], timeout: 8), .completed,
+                       "Privacy help must settle inside the active advanced Settings viewport")
+        tap("About Privacy and storage", app, scroll: settingsScroll)
         label("No audio files saved by this app", app)
         label("Appearance and guide progress stay on this phone", app)
         screenshot("Advanced privacy", app)
