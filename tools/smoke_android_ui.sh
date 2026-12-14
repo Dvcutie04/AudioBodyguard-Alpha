@@ -687,4 +687,31 @@ python3 tools/check_android_simulation_ui.py --assert-switch "$artifact_dir/larg
 adb shell input keyevent KEYCODE_BACK
 capture_ui large_settings_back
 assert_tutorial_label large_settings_back "Appearance"
-echo "ANDROID_THEME_UI_OBSERVED: sequential six-step guide, simple defaults, optional details, choice gating, tailored plan, completion, replay, persisted exit, five pages, unknown coverage, unavailable controls, six readiness steps, labeled example, themes, future explanation, tutorial routing, previous-page Back, lifecycle, rotation and large text passed"
+
+# At the root, no local tutorial/page Back handler may swallow system Back.
+# Recreate the Activity first so page history is empty but persisted guide
+# dismissal remains; then require Android to leave the app and permit relaunch.
+adb shell am force-stop com.aqss.bodyguard.prototype
+adb shell am start -W -n com.aqss.bodyguard.prototype/.ReadOnlyHomeActivity
+capture_ui root_back_precondition
+assert_tutorial_label root_back_precondition "Connection not verified"
+if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/root_back_precondition.xml" "Exit tutorial" 2>/dev/null; then exit 1; fi
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+adb shell dumpsys activity activities > "$artifact_dir/root-back-activity-state.txt"
+python3 - "$artifact_dir/root-back-activity-state.txt" <<'ROOT_BACK'
+import pathlib, sys
+package = "com.aqss.bodyguard.prototype"
+text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+top = [line for line in text.splitlines()
+       if "mResumedActivity" in line or "topResumedActivity" in line]
+assert top, "Activity dump contains no resumed/top-resumed activity evidence"
+assert all(package not in line for line in top), "\n".join(top)
+print("ANDROID_ROOT_BACK_EXITED: " + " | ".join(line.strip() for line in top))
+ROOT_BACK
+adb exec-out screencap -p > "$artifact_dir/root_back_left_app.png"
+adb shell am start -W -n com.aqss.bodyguard.prototype/.ReadOnlyHomeActivity
+capture_ui root_back_relaunch
+assert_tutorial_label root_back_relaunch "Connection not verified"
+
+echo "ANDROID_THEME_UI_OBSERVED: sequential six-step guide, simple defaults, optional details, choice gating, tailored plan, completion, replay, persisted exit, five pages, unknown coverage, unavailable controls, six readiness steps, labeled example, themes, future explanation, tutorial routing, nested and previous-page Back, root system Back exit/relaunch, lifecycle, rotation and large text passed"
