@@ -293,7 +293,7 @@ jobs:
   android-emulator:
     name: Verify Android setup and contextual help
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
@@ -319,8 +319,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Inspect setup without starting microphone capture
-        timeout-minutes: 15
+      - name: Verify Android navigation, lifecycle and Back behavior
+        timeout-minutes: 35
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 36
@@ -329,6 +329,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -delay-adb
           script: |
             timeout 600 python3 tools/smoke_android_live_input.py --style-only --tv-certificate-fixture
+            timeout 1200 bash tools/smoke_android_ui.sh
             # Stop only this isolated runner’s headless emulator after successful checks.
             pkill -KILL -f "^$ANDROID_HOME/emulator/qemu/[^ ]*/qemu-system-x86_64-headless( |$)" || true
       - name: Keep compact Android review screenshots
@@ -351,6 +352,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: aqss-android-emulator-ui
-          path: artifacts/ui/android-live-input/
+          path: |
+            artifacts/ui/android-live-input/
+            artifacts/ui/android/
           if-no-files-found: ignore
           retention-days: 7
