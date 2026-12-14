@@ -357,3 +357,49 @@ jobs:
             artifacts/ui/android/
           if-no-files-found: ignore
           retention-days: 7
+
+  android-legacy-back:
+    name: Verify Android legacy Back on API 32
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.source_revision || '' }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - uses: android-actions/setup-android@v4
+      - name: Build the Android app for the legacy Back path
+        run: |
+          sdkmanager "platforms;android-36"
+          gradle -p native/android :app:assembleDebug
+      - name: Enable KVM on hosted Linux runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify Android 12L navigation, lifecycle and root Back
+        timeout-minutes: 35
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 32
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -delay-adb
+          script: |
+            timeout 1200 env AQSS_UI_ARTIFACT_DIR=artifacts/ui/android-api32 bash tools/smoke_android_ui.sh
+            pkill -KILL -f "^$ANDROID_HOME/emulator/qemu/[^ ]*/qemu-system-x86_64-headless( |$)" || true
+      - name: Keep Android API 32 Back and lifecycle evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aqss-android-api32-back-lifecycle
+          path: artifacts/ui/android-api32/
+          if-no-files-found: ignore
+          retention-days: 7
