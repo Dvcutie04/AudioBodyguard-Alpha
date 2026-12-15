@@ -144,12 +144,17 @@ CHECK
 assert_settings_controls() {
     tap_tutorial_label "Exit tutorial" settings_initial_exit
     tap_tutorial_label "Settings" settings_initial_open
-    # Nested Settings Back must return to Settings, then to the previous page.
+    # The More settings dialog is an intermediate step, not the destination.
+    # Its accessible name is stable even if the visible question-mark glyph changes.
     tap_scroll_label "More settings" advanced_open
     capture_ui advanced_settings
-    assert_tutorial_label advanced_settings "Captions"
-    assert_tutorial_label advanced_settings "About Captions"
-    python3 tools/check_android_simulation_ui.py --assert-switch "$artifact_dir/advanced_settings.xml" "Captions" false
+    assert_tutorial_label advanced_settings "Jump to Advanced Settings"
+    tap_scroll_label "Jump to Advanced Settings" advanced_jump
+    # Poll the rendered destination through the existing bounded hierarchy
+    # capture/scroll helper; do not assume the dialog dismissal is synchronous.
+    assert_scroll_label "Captions" advanced_controls
+    assert_tutorial_label advanced_controls "About Captions"
+    python3 tools/check_android_simulation_ui.py --assert-switch "$artifact_dir/advanced_controls.xml" "Captions" false
     tap_scroll_label "Captions" setting_attempt
     adb exec-out screencap -p > "$artifact_dir/setting_attempt_cyan.png"
     capture_ui setting_attempt_state
