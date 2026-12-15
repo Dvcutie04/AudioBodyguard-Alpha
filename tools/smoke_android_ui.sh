@@ -25,9 +25,13 @@ adb shell pm clear com.aqss.bodyguard.prototype
 adb logcat -c
 adb shell am start -W -n com.aqss.bodyguard.prototype/.ReadOnlyHomeActivity | tee "$artifact_dir/launch.txt"
 
+capture_sequence=0
+
 capture_ui() {
     local label="$1"
-    local attempt dump_attempt coordinates x y
+    local attempt dump_attempt coordinates x y capture_id
+    capture_sequence=$((capture_sequence + 1))
+    capture_id="$capture_sequence"
     for attempt in 1 2 3; do
         # UiAutomator can report a null root immediately after a cold launch.
         # Never interpret its missing output as an AQSS screen observation.
@@ -35,6 +39,10 @@ capture_ui() {
             adb shell rm -f /sdcard/aqss-ui.xml
             adb shell uiautomator dump /sdcard/aqss-ui.xml || true
             adb exec-out cat /sdcard/aqss-ui.xml > "$artifact_dir/$label.xml" || true
+            # Preserve every bounded observation; the stable label.xml remains the
+            # final snapshot consumed by assertions, while numbered files retain
+            # transitions that would otherwise be overwritten on each retry.
+            cp "$artifact_dir/$label.xml" "$artifact_dir/$label-capture-$capture_id-$attempt-$dump_attempt.xml"
             if python3 tools/check_android_simulation_ui.py --valid-hierarchy "$artifact_dir/$label.xml"; then
                 # A valid opening-poster snapshot is not yet the navigation page.
                 # Fetch a new hierarchy after that bounded presentation transition.
