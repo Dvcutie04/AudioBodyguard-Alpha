@@ -240,8 +240,10 @@ class ReadOnlyHomeActivity : Activity() {
                 override fun onDraw() {
                     if (firstFrameDrawn) return
                     firstFrameDrawn = true
+                    startupDiagnostic("first_frame_drawn")
                     artwork.postOnAnimation {
                         if (artwork.viewTreeObserver.isAlive) artwork.viewTreeObserver.removeOnDrawListener(this)
+                        startupDiagnostic("first_frame_listener_removed")
                         scheduleStartupEnd()
                     }
                 }
