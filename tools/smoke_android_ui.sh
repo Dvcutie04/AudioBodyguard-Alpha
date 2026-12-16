@@ -194,7 +194,8 @@ adb shell am start -W -n com.aqss.bodyguard.prototype/.ReadOnlyHomeActivity
 capture_ui beginner_step_1
 assert_tutorial_label beginner_step_1 "Step 1 of 5"
 assert_only_guide beginner_step_1
-assert_tutorial_label beginner_step_1 "Both connections are required"
+assert_tutorial_label beginner_step_1 "Your TV. Your comfort."
+assert_tutorial_label beginner_step_1 "1. Your TV  →  2. Your phone"
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/beginner_step_1.xml" "What we're building" 2>/dev/null; then exit 1; fi
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/beginner_step_1.xml" "does not monitor or change TV audio" 2>/dev/null; then exit 1; fi
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/beginner_step_1.xml" "Planned controls" 2>/dev/null; then exit 1; fi
@@ -342,7 +343,8 @@ assert_tutorial_label beginner_finished "Connection not verified"
 tap_tutorial_label "Replay connection guide" beginner_replay
 capture_ui beginner_replayed
 assert_tutorial_label beginner_replayed "Step 1 of 5"
-assert_tutorial_label beginner_replayed "Both connections are required"
+assert_tutorial_label beginner_replayed "Your TV. Your comfort."
+assert_tutorial_label beginner_replayed "1. Your TV  →  2. Your phone"
 tap_tutorial_label "Exit tutorial" beginner_exit
 adb shell am force-stop com.aqss.bodyguard.prototype
 adb shell am start -W -n com.aqss.bodyguard.prototype/.ReadOnlyHomeActivity
