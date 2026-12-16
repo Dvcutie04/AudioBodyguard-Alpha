@@ -1347,7 +1347,13 @@ def main():
         tap("Share setup report", "combined_cancel_share")
         wait_for("Build details test", "combined_cancel_chooser")
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        assert text_copy(wait_for("Share setup report", "combined_cancel_return"), "Audio Bodyguard test setup (v1)\n") == reviewed
+        # The report header persists during layout replacement; wait for the
+        # actual preview text, then take a second hierarchy observation.
+        wait_for("Audio Bodyguard test setup (v1)", "combined_cancel_return_rendered")
+        returned, _ = screen("combined_cancel_return_settled")
+        assert has(returned, "Audio Bodyguard test setup (v1)"), (
+            "Report preview did not remain present in the settled return hierarchy")
+        assert text_copy(returned, "Audio Bodyguard test setup (v1)\n") == reviewed
         if before is None:
             adb("shell", shlex.join(["run-as", receiver, "sh", "-c", "test ! -e " + receipt_path]))
         else:
@@ -2486,6 +2492,52 @@ def main():
     (out / "after-background-appops.txt").write_text(appops)
     assert "(running)" not in appops, appops
 
+    tap("Start sound check", "restart_before_screen_lock")
+    wait_for("Microphone samples received", "before_screen_lock")
+    adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
+    locked = False
+    lock_power = ""
+    for _ in range(30):
+        lock_power = adb("shell", "dumpsys", "power").decode(errors="replace")
+        if "mInteractive=false" in lock_power or "mWakefulness=Asleep" in lock_power:
+            locked = True
+            break
+        time.sleep(.25)
+    (out / "screen-lock-power-state.txt").write_text(lock_power)
+    assert locked, "KEYCODE_SLEEP did not produce an observable non-interactive screen state"
+    lock_appops = ""
+    for _ in range(40):
+        lock_appops = adb("shell", "cmd", "appops", "get", package, "RECORD_AUDIO").decode()
+        if "(running)" not in lock_appops:
+            break
+        time.sleep(.25)
+    (out / "after-screen-lock-appops.txt").write_text(lock_appops)
+    assert "(running)" not in lock_appops, lock_appops
+    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    # The hosted emulator has no credential. Dismiss its keyguard explicitly,
+    # then require a fresh app hierarchy rather than assuming wake == unlock.
+    try:
+        adb("shell", "wm", "dismiss-keyguard")
+    except subprocess.CalledProcessError:
+        pass
+    awake = False
+    wake_power = ""
+    for _ in range(30):
+        wake_power = adb("shell", "dumpsys", "power").decode(errors="replace")
+        if "mInteractive=true" in wake_power or "mWakefulness=Awake" in wake_power:
+            awake = True
+            break
+        time.sleep(.25)
+    (out / "screen-wake-power-state.txt").write_text(wake_power)
+    assert awake, "KEYCODE_WAKEUP did not restore an observable interactive screen"
+    wait_for("Microphone stopped when you left", "screen_lock_return_stopped")
+    wait_for_all(("Microphone stopped when you left", "No live input", "Start sound check"),
+                 "screen_lock_no_input_or_restart")
+    unlocked_appops = adb("shell", "cmd", "appops", "get", package, "RECORD_AUDIO").decode()
+    (out / "after-screen-unlock-appops.txt").write_text(unlocked_appops)
+    assert "(running)" not in unlocked_appops, unlocked_appops
+    screenshot("screen_lock_stopped_no_restart")
+
     tap("Start sound check", "restart_before_rotation")
     wait_for("Microphone samples received", "before_rotation")
     adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
@@ -2604,7 +2656,7 @@ def main():
     crashes = adb("logcat", "-b", "crash", "-d").decode()
     (out / "crash-log.txt").write_text(crashes)
     assert "FATAL EXCEPTION" not in crashes, crashes
-    print("LIVE_INPUT_EMULATOR_OBSERVED: Insights empty/completed recaps, Close/Back returns, cross-route Clear and process restart, native build-details preview/cancel/four-field share handoff, permission denial, app-specific Settings round trips with denied/granted access and no capture until another Start, PCM samples, manual stop, notification-shade focus loss, background stop, rotation stop, no automatic restart, 30-second limit, voice navigation/service attempt, real Voice microphone-denial/Settings fixture with denied and granted returns kept off, meter reuse, bounded input recaps, Clear, navigation retention, empty recaps after process restart, synthetic-photo picker/ML Kit review, over-budget photo rejection, photo Clear/cancel and unverified connection passed. No physical microphone, real-photo accuracy or output qualification.", flush=True)
+    print("LIVE_INPUT_EMULATOR_OBSERVED: Insights empty/completed recaps, Close/Back returns, cross-route Clear and process restart, native build-details preview/cancel/four-field share handoff, permission denial, app-specific Settings round trips with denied/granted access and no capture until another Start, PCM samples, manual stop, notification-shade focus loss, background stop, screen lock/unlock stop with no automatic restart, rotation stop, no automatic restart, 30-second limit, voice navigation/service attempt, real Voice microphone-denial/Settings fixture with denied and granted returns kept off, meter reuse, bounded input recaps, Clear, navigation retention, empty recaps after process restart, synthetic-photo picker/ML Kit review, over-budget photo rejection, photo Clear/cancel and unverified connection passed. No physical microphone, real-photo accuracy or output qualification.", flush=True)
 
 
 if __name__ == "__main__":

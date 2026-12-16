@@ -66,8 +66,31 @@ def button_coordinates(path: str, label: str) -> None:
                 return True
             current = parents.get(current)
         return False
-    button = next((node for node in nodes if (node.get("text", "").casefold() == label.casefold() or node.get("content-desc", "").casefold() == label.casefold()) and node.get("package") == "com.aqss.bodyguard.prototype" and actionable(node)), None)
-    bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", button.get("bounds", "")) if button is not None else None
+    matches = [
+        node for node in nodes
+        if (node.get("text", "").casefold() == label.casefold()
+            or node.get("content-desc", "").casefold() == label.casefold())
+        and node.get("package") == "com.aqss.bodyguard.prototype"
+        and actionable(node)
+    ]
+    if len(matches) != 1:
+        details = [
+            {
+                "text": node.get("text", ""),
+                "content-desc": node.get("content-desc", ""),
+                "class": node.get("class", ""),
+                "clickable": node.get("clickable", ""),
+                "enabled": node.get("enabled", ""),
+                "bounds": node.get("bounds", ""),
+            }
+            for node in matches
+        ]
+        raise AssertionError(
+            f"Expected exactly one actionable node for {label!r}; "
+            f"found {len(matches)}: {details}"
+        )
+    button = matches[0]
+    bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", button.get("bounds", ""))
     if bounds is not None:
         left, top, right, bottom = map(int, bounds.groups())
         if right <= left or bottom <= top:

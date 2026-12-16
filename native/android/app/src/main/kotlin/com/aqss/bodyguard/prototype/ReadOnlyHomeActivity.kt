@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -187,31 +188,51 @@ class ReadOnlyHomeActivity : Activity() {
             frame.addView(artwork, FrameLayout.LayoutParams(-1, -1))
             setContentView(frame)
             setSystemBars(false, true)
+            var firstFrameDrawn = false
+            var systemSplashExited = Build.VERSION.SDK_INT < 31
+            var startupTimeoutScheduled = false
+            fun startupDiagnostic(event: String) {
+                Log.i(
+                    "AQSSStartupDiag",
+                    "event=$event wall_ms=${System.currentTimeMillis()} elapsed_ms=${SystemClock.elapsedRealtime()} " +
+                        "api=${Build.VERSION.SDK_INT} firstFrameDrawn=$firstFrameDrawn " +
+                        "systemSplashExited=$systemSplashExited timeoutScheduled=$startupTimeoutScheduled " +
+                        "dismissPending=${dismissStartup != null} finishing=$isFinishing destroyed=$isDestroyed"
+                )
+            }
+            startupDiagnostic("artwork_installed")
             val finishStartup = Runnable {
+                startupDiagnostic("finish_runnable")
                 dismissStartup = null
                 frame.removeView(artwork)
                 root.visibility = View.VISIBLE
                 setSystemBars(dark)
             }
             dismissStartup = {
+                startupDiagnostic("dismiss_requested")
                 artwork.removeCallbacks(finishStartup)
                 finishStartup.run()
             }
             artwork.setOnClickListener { dismissStartup?.invoke() }
-            var firstFrameDrawn = false
-            var systemSplashExited = Build.VERSION.SDK_INT < 31
-            var startupTimeoutScheduled = false
             fun scheduleStartupEnd() {
+                startupDiagnostic("schedule_check")
                 if (!firstFrameDrawn || !systemSplashExited || startupTimeoutScheduled || dismissStartup == null) return
                 startupTimeoutScheduled = true
+                startupDiagnostic("timeout_scheduled")
                 artwork.postOnAnimation {
-                    if (dismissStartup != null && !isFinishing && !isDestroyed) artwork.postDelayed(finishStartup, 1500L)
+                    startupDiagnostic("post_animation_callback")
+                    if (dismissStartup != null && !isFinishing && !isDestroyed) {
+                        artwork.postDelayed(finishStartup, 1500L)
+                        startupDiagnostic("dismiss_delay_1500ms_posted")
+                    }
                 }
             }
             if (Build.VERSION.SDK_INT >= 31) {
                 splashScreen.setOnExitAnimationListener { systemSplash ->
+                    startupDiagnostic("system_splash_exit_callback")
                     systemSplash.remove()
                     systemSplashExited = true
+                    startupDiagnostic("system_splash_removed")
                     scheduleStartupEnd()
                 }
             }
@@ -219,8 +240,10 @@ class ReadOnlyHomeActivity : Activity() {
                 override fun onDraw() {
                     if (firstFrameDrawn) return
                     firstFrameDrawn = true
+                    startupDiagnostic("first_frame_drawn")
                     artwork.postOnAnimation {
                         if (artwork.viewTreeObserver.isAlive) artwork.viewTreeObserver.removeOnDrawListener(this)
+                        startupDiagnostic("first_frame_listener_removed")
                         scheduleStartupEnd()
                     }
                 }
@@ -261,11 +284,12 @@ class ReadOnlyHomeActivity : Activity() {
         target?.let { targets[it] = box }
         content(box); return box
     }
-    private fun action(parent: LinearLayout, title: String, primary: Boolean = false, expanded: Boolean? = null, onClick: () -> Unit) {
+    private fun action(parent: LinearLayout, title: String, primary: Boolean = false, expanded: Boolean? = null, description: String? = null, onClick: () -> Unit) {
         parent.addView(button(title, primary, onClick).apply {
+            description?.let { contentDescription = it }
             expanded?.let { value ->
                 val state = if (value) "Expanded" else "Collapsed"
-                if (Build.VERSION.SDK_INT >= 30) stateDescription = state else contentDescription = "$title. $state"
+                if (Build.VERSION.SDK_INT >= 30) stateDescription = state else contentDescription = "${description ?: title}. $state"
             }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
     }
@@ -571,7 +595,7 @@ class ReadOnlyHomeActivity : Activity() {
                 } })
             }
         }
-        action(column, "? More settings") {
+        action(column, "? More settings", description = "More settings") {
             skin.menu("More settings", listOf(
                 "Jump to Advanced Settings" to { rememberPage(); tutorial.close(false); advancedExpanded = true; renderPage() },
                 "Build details" to { showBuildDetails() },

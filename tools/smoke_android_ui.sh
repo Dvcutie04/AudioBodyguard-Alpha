@@ -13,6 +13,7 @@ collect_failure_diagnostics() {
     fi
     if [[ "$status" -ne 0 ]]; then
         adb logcat -b crash -d > "$artifact_dir/crash-log.txt" 2>&1 || true
+        adb logcat -d -v threadtime > "$artifact_dir/startup-logcat.txt" 2>&1 || true
         adb shell dumpsys activity activities > "$artifact_dir/activity-state.txt" 2>&1 || true
         adb shell dumpsys window windows > "$artifact_dir/window-state.txt" 2>&1 || true
     fi
@@ -25,9 +26,13 @@ adb shell pm clear com.aqss.bodyguard.prototype
 adb logcat -c
 adb shell am start -W -n com.aqss.bodyguard.prototype/.ReadOnlyHomeActivity | tee "$artifact_dir/launch.txt"
 
+capture_sequence=0
+
 capture_ui() {
     local label="$1"
-    local attempt dump_attempt coordinates x y
+    local attempt dump_attempt coordinates x y capture_id
+    capture_sequence=$((capture_sequence + 1))
+    capture_id="$capture_sequence"
     for attempt in 1 2 3; do
         # UiAutomator can report a null root immediately after a cold launch.
         # Never interpret its missing output as an AQSS screen observation.
@@ -35,6 +40,10 @@ capture_ui() {
             adb shell rm -f /sdcard/aqss-ui.xml
             adb shell uiautomator dump /sdcard/aqss-ui.xml || true
             adb exec-out cat /sdcard/aqss-ui.xml > "$artifact_dir/$label.xml" || true
+            # Preserve every bounded observation; the stable label.xml remains the
+            # final snapshot consumed by assertions, while numbered files retain
+            # transitions that would otherwise be overwritten on each retry.
+            cp "$artifact_dir/$label.xml" "$artifact_dir/$label-capture-$capture_id-$attempt-$dump_attempt.xml"
             if python3 tools/check_android_simulation_ui.py --valid-hierarchy "$artifact_dir/$label.xml"; then
                 # A valid opening-poster snapshot is not yet the navigation page.
                 # Fetch a new hierarchy after that bounded presentation transition.
@@ -144,12 +153,17 @@ CHECK
 assert_settings_controls() {
     tap_tutorial_label "Exit tutorial" settings_initial_exit
     tap_tutorial_label "Settings" settings_initial_open
-    # Nested Settings Back must return to Settings, then to the previous page.
-    tap_scroll_label "Advanced Settings" advanced_open
+    # The More settings dialog is an intermediate step, not the destination.
+    # Its accessible name is stable even if the visible question-mark glyph changes.
+    tap_scroll_label "More settings" advanced_open
     capture_ui advanced_settings
-    assert_tutorial_label advanced_settings "Captions"
-    assert_tutorial_label advanced_settings "About Captions"
-    python3 tools/check_android_simulation_ui.py --assert-switch "$artifact_dir/advanced_settings.xml" "Captions" false
+    assert_tutorial_label advanced_settings "Jump to Advanced Settings"
+    tap_scroll_label "Jump to Advanced Settings" advanced_jump
+    # Poll the rendered destination through the existing bounded hierarchy
+    # capture/scroll helper; do not assume the dialog dismissal is synchronous.
+    assert_scroll_label "Captions" advanced_controls
+    assert_tutorial_label advanced_controls "About Captions"
+    python3 tools/check_android_simulation_ui.py --assert-switch "$artifact_dir/advanced_controls.xml" "Captions" false
     tap_scroll_label "Captions" setting_attempt
     adb exec-out screencap -p > "$artifact_dir/setting_attempt_cyan.png"
     capture_ui setting_attempt_state
@@ -179,9 +193,10 @@ assert_settings_controls
 adb shell pm clear com.aqss.bodyguard.prototype
 adb shell am start -W -n com.aqss.bodyguard.prototype/.ReadOnlyHomeActivity
 capture_ui beginner_step_1
-assert_tutorial_label beginner_step_1 "Step 1 of 6"
+assert_tutorial_label beginner_step_1 "Step 1 of 5"
 assert_only_guide beginner_step_1
-assert_tutorial_label beginner_step_1 "Both connections are required"
+assert_tutorial_label beginner_step_1 "Your TV. Your comfort."
+assert_tutorial_label beginner_step_1 "1. Your TV  →  2. Your phone"
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/beginner_step_1.xml" "What we're building" 2>/dev/null; then exit 1; fi
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/beginner_step_1.xml" "does not monitor or change TV audio" 2>/dev/null; then exit 1; fi
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/beginner_step_1.xml" "Planned controls" 2>/dev/null; then exit 1; fi
@@ -207,7 +222,7 @@ capture_ui beginner_photo
 assert_tutorial_label beginner_photo "Find your TV details"
 adb shell input keyevent KEYCODE_BACK
 capture_ui beginner_photo_return
-assert_tutorial_label beginner_photo_return "Step 2 of 6"
+assert_tutorial_label beginner_photo_return "Step 2 of 5"
 tap_scroll_label "More TV brands" beginner_more_brands
 assert_scroll_label "Philips" beginner_extra_brands
 tap_scroll_label "Fewer TV brands" beginner_fewer_brands
@@ -230,14 +245,14 @@ if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/se
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/setup_alexa_for_samsung.xml" "Roku TV → Alexa" 2>/dev/null; then exit 1; fi
 tap_tutorial_label "Back to Tutorial" setup_alexa_close
 capture_ui setup_alexa_plan_return
-assert_tutorial_label setup_alexa_plan_return "Step 4 of 6"
+assert_tutorial_label setup_alexa_plan_return "Step 3 of 5"
 tap_tutorial_label "Exit tutorial" tutorial_exit_home
 capture_ui rose_home
 assert_tutorial_label rose_home "Connection not verified"
 assert_tutorial_label rose_home "AI head. Connection not verified. Black and white."
 tap_scroll_label "Back to Tutorial" tutorial_resume
 capture_ui tutorial_exact_resume
-assert_tutorial_label tutorial_exact_resume "Step 4 of 6"
+assert_tutorial_label tutorial_exact_resume "Step 3 of 5"
 tap_scroll_label "Show Samsung steps" setup_from_plan
 capture_ui setup_samsung_route
 assert_tutorial_label setup_samsung_route "Samsung — connect with SmartThings"
@@ -260,7 +275,7 @@ capture_ui setup_last
 assert_tutorial_label setup_last "Check the actual result"
 tap_tutorial_label "Finish guide" setup_finish
 capture_ui setup_plan_return
-assert_tutorial_label setup_plan_return "Step 5 of 6"
+assert_tutorial_label setup_plan_return "Step 4 of 5"
 assert_tutorial_label setup_plan_return "2. Connect to your phone"
 assert_tutorial_label setup_plan_return "follow the pictures"
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/setup_plan_return.xml" "Show Samsung steps" 2>/dev/null; then exit 1; fi
@@ -297,21 +312,21 @@ capture_ui galaxy_wifi_picture
 assert_tutorial_label galaxy_wifi_picture "Connections"
 tap_tutorial_label "Back to Tutorial" phone_wifi_close
 capture_ui phone_wifi_plan_return
-assert_tutorial_label phone_wifi_plan_return "Step 5 of 6"
+assert_tutorial_label phone_wifi_plan_return "Step 4 of 5"
 tap_scroll_label "Need help?" phone_previous_steps_help
 tap_scroll_label "Show Samsung steps" setup_from_phone
 capture_ui setup_phone_route
 assert_tutorial_label setup_phone_route "Samsung — connect with SmartThings"
 tap_tutorial_label "Back to Tutorial" setup_phone_cancel
 capture_ui phone_cancelled_return
-assert_tutorial_label phone_cancelled_return "Step 5 of 6"
+assert_tutorial_label phone_cancelled_return "Step 4 of 5"
 assert_tutorial_label phone_cancelled_return "Show Samsung steps"
 tap_scroll_label "Hide help" phone_previous_steps_close
 capture_ui phone_simple_again
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/phone_simple_again.xml" "Show Samsung steps" 2>/dev/null; then exit 1; fi
 tap_tutorial_label "Back" beginner_phone_back
 capture_ui beginner_tailored_plan
-assert_tutorial_label beginner_tailored_plan "Step 4 of 6"
+assert_tutorial_label beginner_tailored_plan "Step 3 of 5"
 tap_tutorial_label "Back" beginner_plan_back
 capture_ui beginner_home_retained
 assert_tutorial_label beginner_home_retained "Selected: Amazon Alexa"
@@ -328,7 +343,9 @@ capture_ui beginner_finished
 assert_tutorial_label beginner_finished "Connection not verified"
 tap_tutorial_label "Replay connection guide" beginner_replay
 capture_ui beginner_replayed
-assert_tutorial_label beginner_replayed "Step 1 of 6"
+assert_tutorial_label beginner_replayed "Step 1 of 5"
+assert_tutorial_label beginner_replayed "Your TV. Your comfort."
+assert_tutorial_label beginner_replayed "1. Your TV  →  2. Your phone"
 tap_tutorial_label "Exit tutorial" beginner_exit
 adb shell am force-stop com.aqss.bodyguard.prototype
 adb shell am start -W -n com.aqss.bodyguard.prototype/.ReadOnlyHomeActivity
@@ -551,7 +568,7 @@ tap_tutorial_label "Next" roku_replay_ip
 tap_tutorial_label "Finish part one" roku_replay_finish_tv
 tap_tutorial_label "Back to Tutorial" roku_replay_pause_phone
 capture_ui roku_main_phone_step
-assert_tutorial_label roku_main_phone_step "Step 5 of 6"
+assert_tutorial_label roku_main_phone_step "Step 4 of 5"
 tap_scroll_label "Phone pictures" roku_main_phone_open
 capture_ui roku_main_phone_resume
 assert_tutorial_label roku_main_phone_resume "2. Connect to your phone (Roku)"
@@ -559,7 +576,7 @@ assert_tutorial_label roku_main_phone_resume "Resume guide"
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/roku_main_phone_resume.xml" "Google Pixel — connect to your home Wi-Fi" 2>/dev/null; then exit 1; fi
 adb shell input keyevent KEYCODE_BACK
 capture_ui roku_main_phone_back
-assert_tutorial_label roku_main_phone_back "Step 5 of 6"
+assert_tutorial_label roku_main_phone_back "Step 4 of 5"
 tap_tutorial_label "Exit tutorial" roku_replay_exit
 
 # Explore alternate model and brand guides only after checking the saved TCL
@@ -636,7 +653,7 @@ adb shell settings put system font_scale 2.0
 capture_ui large_text_home
 tap_scroll_label "TV & smart-home guide" large_beginner_open
 capture_ui large_beginner
-assert_tutorial_label large_beginner "Step 1 of 6"
+assert_tutorial_label large_beginner "Step 1 of 5"
 tap_tutorial_label "Start picture setup" large_beginner_next
 tap_tutorial_label "Exit tutorial" large_beginner_close
 tap_tutorial_label "Pages · Home" large_pages
@@ -687,4 +704,31 @@ python3 tools/check_android_simulation_ui.py --assert-switch "$artifact_dir/larg
 adb shell input keyevent KEYCODE_BACK
 capture_ui large_settings_back
 assert_tutorial_label large_settings_back "Appearance"
-echo "ANDROID_THEME_UI_OBSERVED: sequential six-step guide, simple defaults, optional details, choice gating, tailored plan, completion, replay, persisted exit, five pages, unknown coverage, unavailable controls, six readiness steps, labeled example, themes, future explanation, tutorial routing, previous-page Back, lifecycle, rotation and large text passed"
+
+# At the root, no local tutorial/page Back handler may swallow system Back.
+# Recreate the Activity first so page history is empty but persisted guide
+# dismissal remains; then require Android to leave the app and permit relaunch.
+adb shell am force-stop com.aqss.bodyguard.prototype
+adb shell am start -W -n com.aqss.bodyguard.prototype/.ReadOnlyHomeActivity
+capture_ui root_back_precondition
+assert_tutorial_label root_back_precondition "Connection not verified"
+if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/root_back_precondition.xml" "Exit tutorial" 2>/dev/null; then exit 1; fi
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+adb shell dumpsys activity activities > "$artifact_dir/root-back-activity-state.txt"
+python3 - "$artifact_dir/root-back-activity-state.txt" <<'ROOT_BACK'
+import pathlib, sys
+package = "com.aqss.bodyguard.prototype"
+text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+top = [line for line in text.splitlines()
+       if "mResumedActivity" in line or "topResumedActivity" in line]
+assert top, "Activity dump contains no resumed/top-resumed activity evidence"
+assert all(package not in line for line in top), "\n".join(top)
+print("ANDROID_ROOT_BACK_EXITED: " + " | ".join(line.strip() for line in top))
+ROOT_BACK
+adb exec-out screencap -p > "$artifact_dir/root_back_left_app.png"
+adb shell am start -W -n com.aqss.bodyguard.prototype/.ReadOnlyHomeActivity
+capture_ui root_back_relaunch
+assert_tutorial_label root_back_relaunch "Connection not verified"
+
+echo "ANDROID_THEME_UI_OBSERVED: sequential five-step beginner guide, simple defaults, optional details, choice gating, tailored plan, completion, replay, persisted exit, five pages, unknown coverage, unavailable controls, six readiness steps, labeled example, themes, future explanation, tutorial routing, nested and previous-page Back, root system Back exit/relaunch, lifecycle, rotation and large text passed"
