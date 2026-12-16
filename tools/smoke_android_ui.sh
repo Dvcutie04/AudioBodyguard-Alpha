@@ -192,7 +192,7 @@ assert_settings_controls
 adb shell pm clear com.aqss.bodyguard.prototype
 adb shell am start -W -n com.aqss.bodyguard.prototype/.ReadOnlyHomeActivity
 capture_ui beginner_step_1
-assert_tutorial_label beginner_step_1 "Step 1 of 6"
+assert_tutorial_label beginner_step_1 "Step 1 of 5"
 assert_only_guide beginner_step_1
 assert_tutorial_label beginner_step_1 "Both connections are required"
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/beginner_step_1.xml" "What we're building" 2>/dev/null; then exit 1; fi
@@ -220,7 +220,7 @@ capture_ui beginner_photo
 assert_tutorial_label beginner_photo "Find your TV details"
 adb shell input keyevent KEYCODE_BACK
 capture_ui beginner_photo_return
-assert_tutorial_label beginner_photo_return "Step 2 of 6"
+assert_tutorial_label beginner_photo_return "Step 2 of 5"
 tap_scroll_label "More TV brands" beginner_more_brands
 assert_scroll_label "Philips" beginner_extra_brands
 tap_scroll_label "Fewer TV brands" beginner_fewer_brands
@@ -243,14 +243,14 @@ if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/se
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/setup_alexa_for_samsung.xml" "Roku TV → Alexa" 2>/dev/null; then exit 1; fi
 tap_tutorial_label "Back to Tutorial" setup_alexa_close
 capture_ui setup_alexa_plan_return
-assert_tutorial_label setup_alexa_plan_return "Step 4 of 6"
+assert_tutorial_label setup_alexa_plan_return "Step 3 of 5"
 tap_tutorial_label "Exit tutorial" tutorial_exit_home
 capture_ui rose_home
 assert_tutorial_label rose_home "Connection not verified"
 assert_tutorial_label rose_home "AI head. Connection not verified. Black and white."
 tap_scroll_label "Back to Tutorial" tutorial_resume
 capture_ui tutorial_exact_resume
-assert_tutorial_label tutorial_exact_resume "Step 4 of 6"
+assert_tutorial_label tutorial_exact_resume "Step 3 of 5"
 tap_scroll_label "Show Samsung steps" setup_from_plan
 capture_ui setup_samsung_route
 assert_tutorial_label setup_samsung_route "Samsung — connect with SmartThings"
@@ -273,7 +273,7 @@ capture_ui setup_last
 assert_tutorial_label setup_last "Check the actual result"
 tap_tutorial_label "Finish guide" setup_finish
 capture_ui setup_plan_return
-assert_tutorial_label setup_plan_return "Step 5 of 6"
+assert_tutorial_label setup_plan_return "Step 4 of 5"
 assert_tutorial_label setup_plan_return "2. Connect to your phone"
 assert_tutorial_label setup_plan_return "follow the pictures"
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/setup_plan_return.xml" "Show Samsung steps" 2>/dev/null; then exit 1; fi
@@ -310,21 +310,21 @@ capture_ui galaxy_wifi_picture
 assert_tutorial_label galaxy_wifi_picture "Connections"
 tap_tutorial_label "Back to Tutorial" phone_wifi_close
 capture_ui phone_wifi_plan_return
-assert_tutorial_label phone_wifi_plan_return "Step 5 of 6"
+assert_tutorial_label phone_wifi_plan_return "Step 4 of 5"
 tap_scroll_label "Need help?" phone_previous_steps_help
 tap_scroll_label "Show Samsung steps" setup_from_phone
 capture_ui setup_phone_route
 assert_tutorial_label setup_phone_route "Samsung — connect with SmartThings"
 tap_tutorial_label "Back to Tutorial" setup_phone_cancel
 capture_ui phone_cancelled_return
-assert_tutorial_label phone_cancelled_return "Step 5 of 6"
+assert_tutorial_label phone_cancelled_return "Step 4 of 5"
 assert_tutorial_label phone_cancelled_return "Show Samsung steps"
 tap_scroll_label "Hide help" phone_previous_steps_close
 capture_ui phone_simple_again
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/phone_simple_again.xml" "Show Samsung steps" 2>/dev/null; then exit 1; fi
 tap_tutorial_label "Back" beginner_phone_back
 capture_ui beginner_tailored_plan
-assert_tutorial_label beginner_tailored_plan "Step 4 of 6"
+assert_tutorial_label beginner_tailored_plan "Step 3 of 5"
 tap_tutorial_label "Back" beginner_plan_back
 capture_ui beginner_home_retained
 assert_tutorial_label beginner_home_retained "Selected: Amazon Alexa"
@@ -341,7 +341,8 @@ capture_ui beginner_finished
 assert_tutorial_label beginner_finished "Connection not verified"
 tap_tutorial_label "Replay connection guide" beginner_replay
 capture_ui beginner_replayed
-assert_tutorial_label beginner_replayed "Step 1 of 6"
+assert_tutorial_label beginner_replayed "Step 1 of 5"
+assert_tutorial_label beginner_replayed "Both connections are required"
 tap_tutorial_label "Exit tutorial" beginner_exit
 adb shell am force-stop com.aqss.bodyguard.prototype
 adb shell am start -W -n com.aqss.bodyguard.prototype/.ReadOnlyHomeActivity
@@ -564,7 +565,7 @@ tap_tutorial_label "Next" roku_replay_ip
 tap_tutorial_label "Finish part one" roku_replay_finish_tv
 tap_tutorial_label "Back to Tutorial" roku_replay_pause_phone
 capture_ui roku_main_phone_step
-assert_tutorial_label roku_main_phone_step "Step 5 of 6"
+assert_tutorial_label roku_main_phone_step "Step 4 of 5"
 tap_scroll_label "Phone pictures" roku_main_phone_open
 capture_ui roku_main_phone_resume
 assert_tutorial_label roku_main_phone_resume "2. Connect to your phone (Roku)"
@@ -572,7 +573,7 @@ assert_tutorial_label roku_main_phone_resume "Resume guide"
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/roku_main_phone_resume.xml" "Google Pixel — connect to your home Wi-Fi" 2>/dev/null; then exit 1; fi
 adb shell input keyevent KEYCODE_BACK
 capture_ui roku_main_phone_back
-assert_tutorial_label roku_main_phone_back "Step 5 of 6"
+assert_tutorial_label roku_main_phone_back "Step 4 of 5"
 tap_tutorial_label "Exit tutorial" roku_replay_exit
 
 # Explore alternate model and brand guides only after checking the saved TCL
@@ -649,7 +650,7 @@ adb shell settings put system font_scale 2.0
 capture_ui large_text_home
 tap_scroll_label "TV & smart-home guide" large_beginner_open
 capture_ui large_beginner
-assert_tutorial_label large_beginner "Step 1 of 6"
+assert_tutorial_label large_beginner "Step 1 of 5"
 tap_tutorial_label "Start picture setup" large_beginner_next
 tap_tutorial_label "Exit tutorial" large_beginner_close
 tap_tutorial_label "Pages · Home" large_pages
@@ -727,4 +728,4 @@ adb shell am start -W -n com.aqss.bodyguard.prototype/.ReadOnlyHomeActivity
 capture_ui root_back_relaunch
 assert_tutorial_label root_back_relaunch "Connection not verified"
 
-echo "ANDROID_THEME_UI_OBSERVED: sequential six-step guide, simple defaults, optional details, choice gating, tailored plan, completion, replay, persisted exit, five pages, unknown coverage, unavailable controls, six readiness steps, labeled example, themes, future explanation, tutorial routing, nested and previous-page Back, root system Back exit/relaunch, lifecycle, rotation and large text passed"
+echo "ANDROID_THEME_UI_OBSERVED: sequential five-step beginner guide, simple defaults, optional details, choice gating, tailored plan, completion, replay, persisted exit, five pages, unknown coverage, unavailable controls, six readiness steps, labeled example, themes, future explanation, tutorial routing, nested and previous-page Back, root system Back exit/relaunch, lifecycle, rotation and large text passed"
