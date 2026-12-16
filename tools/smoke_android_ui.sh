@@ -13,6 +13,7 @@ collect_failure_diagnostics() {
     fi
     if [[ "$status" -ne 0 ]]; then
         adb logcat -b crash -d > "$artifact_dir/crash-log.txt" 2>&1 || true
+        adb logcat -d -v threadtime > "$artifact_dir/startup-logcat.txt" 2>&1 || true
         adb shell dumpsys activity activities > "$artifact_dir/activity-state.txt" 2>&1 || true
         adb shell dumpsys window windows > "$artifact_dir/window-state.txt" 2>&1 || true
     fi
