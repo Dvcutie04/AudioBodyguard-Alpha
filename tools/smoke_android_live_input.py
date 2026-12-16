@@ -1347,7 +1347,13 @@ def main():
         tap("Share setup report", "combined_cancel_share")
         wait_for("Build details test", "combined_cancel_chooser")
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        assert text_copy(wait_for("Share setup report", "combined_cancel_return"), "Audio Bodyguard test setup (v1)\n") == reviewed
+        # The report header persists during layout replacement; wait for the
+        # actual preview text, then take a second hierarchy observation.
+        wait_for("Audio Bodyguard test setup (v1)", "combined_cancel_return_rendered")
+        returned, _ = screen("combined_cancel_return_settled")
+        assert has(returned, "Audio Bodyguard test setup (v1)"), (
+            "Report preview did not remain present in the settled return hierarchy")
+        assert text_copy(returned, "Audio Bodyguard test setup (v1)\n") == reviewed
         if before is None:
             adb("shell", shlex.join(["run-as", receiver, "sh", "-c", "test ! -e " + receipt_path]))
         else:
