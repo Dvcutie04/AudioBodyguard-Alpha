@@ -328,9 +328,8 @@ jobs:
           profile: pixel_5
           emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -delay-adb
           script: |
-            timeout 600 python3 tools/smoke_android_live_input.py --style-only --tv-certificate-fixture
-            timeout 1200 bash tools/smoke_android_ui.sh
-            # Stop only this isolated runner’s headless emulator after successful checks.
+            bash tools/run-with-evidence.sh artifacts/ui/android -- bash -c 'timeout 600 python3 tools/smoke_android_live_input.py --style-only --tv-certificate-fixture && timeout 1200 bash tools/smoke_android_ui.sh'
+            # Stop only this isolated runner’s headless emulator after evidence capture.
             pkill -KILL -f "^$ANDROID_HOME/emulator/qemu/[^ ]*/qemu-system-x86_64-headless( |$)" || true
       - name: Keep compact Android review screenshots
         if: always()
@@ -393,7 +392,7 @@ jobs:
           profile: pixel_5
           emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -delay-adb
           script: |
-            timeout 1200 env AQSS_UI_ARTIFACT_DIR=artifacts/ui/android-api32 bash tools/smoke_android_ui.sh
+            bash tools/run-with-evidence.sh artifacts/ui/android-api32 -- timeout 1200 env AQSS_UI_ARTIFACT_DIR=artifacts/ui/android-api32 bash tools/smoke_android_ui.sh
             pkill -KILL -f "^$ANDROID_HOME/emulator/qemu/[^ ]*/qemu-system-x86_64-headless( |$)" || true
       - name: Keep Android API 32 Back and lifecycle evidence
         if: always()
