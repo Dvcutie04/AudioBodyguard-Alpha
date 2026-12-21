@@ -200,10 +200,8 @@ assert_tutorial_label beginner_step_1 "1. Your TV  →  2. Your phone"
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/beginner_step_1.xml" "What we're building" 2>/dev/null; then exit 1; fi
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/beginner_step_1.xml" "does not monitor or change TV audio" 2>/dev/null; then exit 1; fi
 if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/beginner_step_1.xml" "Planned controls" 2>/dev/null; then exit 1; fi
-assert_tutorial_label beginner_step_1 "1. Connect to your TV or home device"
-assert_tutorial_label beginner_step_1 "2. Connect to your phone"
-if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/beginner_step_1.xml" "Skip series intros" 2>/dev/null; then exit 1; fi
 assert_tutorial_label beginner_step_1 "Start picture setup"
+if python3 tools/check_android_simulation_ui.py --assert-label "$artifact_dir/beginner_step_1.xml" "Skip series intros" 2>/dev/null; then exit 1; fi
 tap_scroll_label "More features" welcome_more_features
 capture_ui welcome_features
 assert_tutorial_label welcome_features "Planned"

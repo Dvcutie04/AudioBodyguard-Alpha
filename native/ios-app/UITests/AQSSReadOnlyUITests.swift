@@ -2693,7 +2693,25 @@ final class AQSSReadOnlyUITests: XCTestCase {
         label("Set up your Samsung TV", app); app.buttons["setup-next"].tap()
         XCTAssertFalse(app.staticTexts["Use your real device. This picture is an illustration."].exists)
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Illustrations may differ from your screen")).firstMatch.exists)
-        for _ in 0..<14 { app.buttons["setup-next"].tap() }
+        for i in 1...14 {
+            app.buttons["setup-next"].tap()
+            let titles = app.staticTexts.allElementsBoundByIndex
+                .prefix(8).map { $0.label }.joined(separator: " | ")
+            print("samsung_ok tap \(i): \(titles)")
+        }
+        let heading = app.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS %@", "Approve on the television")
+        ).firstMatch
+        if !heading.waitForExistence(timeout: 5) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "approval-step-failure"
+            shot.lifetime = .keepAlways
+            add(shot)
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "approval-step-hierarchy"
+            tree.lifetime = .keepAlways
+            add(tree)
+        }
         label("Approve on the television", app)
         screenshot("Samsung illustrated TV approval", app)
         app.buttons["setup-next"].tap(); app.buttons["setup-next"].tap()

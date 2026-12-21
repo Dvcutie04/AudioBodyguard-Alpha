@@ -257,6 +257,15 @@ class ReadOnlyHomeActivity : Activity() {
                     artwork.postOnAnimation {
                         if (artwork.viewTreeObserver.isAlive) artwork.viewTreeObserver.removeOnDrawListener(this)
                         startupDiagnostic("first_frame_listener_removed")
+                        artwork.postDelayed({
+                            if (!systemSplashExited && dismissStartup != null &&
+                                !isFinishing && !isDestroyed
+                            ) {
+                                startupDiagnostic("system_splash_callback_fallback")
+                                systemSplashExited = true
+                                scheduleStartupEnd()
+                            }
+                        }, 1000L)
                         scheduleStartupEnd()
                     }
                 }
